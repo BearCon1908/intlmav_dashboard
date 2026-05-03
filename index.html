@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Connor's Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link id="font-link" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="dashboard.css" />
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel" src="tweaks-panel.jsx"></script>
+  <script type="text/babel" src="widgets.jsx"></script>
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+      "theme": "coral",
+      "fontPair": "ibm-newsreader"
+    }/*EDITMODE-END*/;
+
+    // ── Themes ─────────────────────────────────────
+    const THEMES = {
+      sunny: {
+        label: "Sunny",
+        vars: {
+          "--bg": "#fbf6e8",
+          "--surface": "#fffaeb",
+          "--surface-2": "#f5ecd1",
+          "--ink": "#1a1a1a",
+          "--ink-soft": "#4a4a44",
+          "--ink-faint": "#8a8676",
+          "--accent": "#ffd23f",
+          "--accent-2": "#ff7a3a",
+          "--hairline": "rgba(26,26,26,0.12)",
+          "--hairline-strong": "rgba(26,26,26,0.22)",
+        },
+      },
+      mint: {
+        label: "Mint",
+        vars: {
+          "--bg": "#eaf5ee",
+          "--surface": "#f4faf6",
+          "--surface-2": "#dceee2",
+          "--ink": "#0f2a1f",
+          "--ink-soft": "#3a5848",
+          "--ink-faint": "#7a948a",
+          "--accent": "#7ee0a8",
+          "--accent-2": "#0f6e3e",
+          "--hairline": "rgba(15,42,31,0.12)",
+          "--hairline-strong": "rgba(15,42,31,0.22)",
+        },
+      },
+      coral: {
+        label: "Coral",
+        vars: {
+          "--bg": "#fdeee5",
+          "--surface": "#fff5ee",
+          "--surface-2": "#ffe0cc",
+          "--ink": "#3a1a14",
+          "--ink-soft": "#704030",
+          "--ink-faint": "#a3776a",
+          "--accent": "#ff9a76",
+          "--accent-2": "#c2185b",
+          "--hairline": "rgba(58,26,20,0.12)",
+          "--hairline-strong": "rgba(58,26,20,0.22)",
+        },
+      },
+      sky: {
+        label: "Sky",
+        vars: {
+          "--bg": "#eaf2fb",
+          "--surface": "#f5f9fe",
+          "--surface-2": "#d6e6f7",
+          "--ink": "#0f213a",
+          "--ink-soft": "#3b526e",
+          "--ink-faint": "#7e8fa6",
+          "--accent": "#7cb6f5",
+          "--accent-2": "#1d4ed8",
+          "--hairline": "rgba(15,33,58,0.12)",
+          "--hairline-strong": "rgba(15,33,58,0.22)",
+        },
+      },
+      bloom: {
+        label: "Bloom",
+        vars: {
+          "--bg": "#fdebf2",
+          "--surface": "#fff3f8",
+          "--surface-2": "#fad3e3",
+          "--ink": "#2c0f1f",
+          "--ink-soft": "#6e3753",
+          "--ink-faint": "#aa7d92",
+          "--accent": "#f7a8c2",
+          "--accent-2": "#7a1f4d",
+          "--hairline": "rgba(44,15,31,0.12)",
+          "--hairline-strong": "rgba(44,15,31,0.22)",
+        },
+      },
+    };
+
+    // ── Font pairings ──────────────────────────────
+    const FONTS = {
+      "bricolage-instrument": {
+        label: "Bricolage + Instrument",
+        href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap",
+        vars: {
+          "--display": '"Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif',
+          "--serif": '"Instrument Serif", "Times New Roman", serif',
+          "--sans": '"Inter Tight", ui-sans-serif, system-ui, sans-serif',
+          "--mono": '"JetBrains Mono", ui-monospace, monospace',
+        },
+      },
+      "space-fraunces": {
+        label: "Space Grotesk + Fraunces",
+        href: "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=JetBrains+Mono:wght@400;500;600&display=swap",
+        vars: {
+          "--display": '"Space Grotesk", ui-sans-serif, system-ui, sans-serif',
+          "--serif": '"Fraunces", Georgia, serif',
+          "--sans": '"Space Grotesk", ui-sans-serif, system-ui, sans-serif',
+          "--mono": '"JetBrains Mono", ui-monospace, monospace',
+        },
+      },
+      "archivo-dmserif": {
+        label: "Archivo + DM Serif",
+        href: "https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&display=swap",
+        vars: {
+          "--display": '"Archivo", ui-sans-serif, system-ui, sans-serif',
+          "--serif": '"DM Serif Display", Georgia, serif',
+          "--sans": '"Archivo", ui-sans-serif, system-ui, sans-serif',
+          "--mono": '"DM Mono", ui-monospace, monospace',
+        },
+      },
+      "ibm-newsreader": {
+        label: "IBM Plex + Newsreader",
+        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap",
+        vars: {
+          "--display": '"IBM Plex Sans", ui-sans-serif, system-ui, sans-serif',
+          "--serif": '"Newsreader", Georgia, serif',
+          "--sans": '"IBM Plex Sans", ui-sans-serif, system-ui, sans-serif',
+          "--mono": '"IBM Plex Mono", ui-monospace, monospace',
+        },
+      },
+    };
+
+    function applyTheme(themeKey) {
+      const t = THEMES[themeKey] || THEMES.sunny;
+      Object.entries(t.vars).forEach(([k, v]) => {
+        document.documentElement.style.setProperty(k, v);
+      });
+    }
+
+    function applyFont(fontKey) {
+      const f = FONTS[fontKey] || FONTS["bricolage-instrument"];
+      const link = document.getElementById("font-link");
+      if (link.href !== f.href) link.href = f.href;
+      Object.entries(f.vars).forEach(([k, v]) => {
+        document.documentElement.style.setProperty(k, v);
+      });
+    }
+
+    const STATIC = {
+      name: "Connor Willingham",
+      city: "Omaha, NE",
+      weather: { temp: 74, feels: 76, cond: "Partly sunny", high: 78, low: 61, wind: "9 mph S", uv: "6" },
+    };
+
+    function App() {
+      const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+
+      useEffect(() => { applyTheme(t.theme); }, [t.theme]);
+      useEffect(() => { applyFont(t.fontPair); }, [t.fontPair]);
+
+      return (
+        <>
+          <div className="page">
+            <header className="topbar">
+              <div className="brand">Connor's <em>Dashboard</em></div>
+              <div className="status">
+                <span><span className="dot" />All systems green</span>
+                <span>v1.04 · Friday</span>
+              </div>
+            </header>
+
+            <main className="bento">
+              <Greeting name={STATIC.name} city={STATIC.city} weather={STATIC.weather} />
+              <Clock />
+              <Weather data={STATIC.weather} />
+              <Calendar />
+              <Todo />
+              <Music />
+              <Commute />
+              <News />
+            </main>
+          </div>
+
+          <TweaksPanel title="Tweaks">
+            <TweakSection label="Color theme" />
+            <TweakSelect
+              label="Theme"
+              value={t.theme}
+              options={Object.entries(THEMES).map(([v, o]) => ({ value: v, label: o.label }))}
+              onChange={(v) => setTweak("theme", v)}
+            />
+            <ThemeSwatches value={t.theme} onPick={(v) => setTweak("theme", v)} />
+
+            <TweakSection label="Typography" />
+            <TweakSelect
+              label="Font pair"
+              value={t.fontPair}
+              options={Object.entries(FONTS).map(([v, o]) => ({ value: v, label: o.label }))}
+              onChange={(v) => setTweak("fontPair", v)}
+            />
+          </TweaksPanel>
+        </>
+      );
+    }
+
+    function ThemeSwatches({ value, onPick }) {
+      return (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 6, marginTop: 2 }}>
+          {Object.entries(THEMES).map(([k, t]) => (
+            <button
+              key={k}
+              onClick={() => onPick(k)}
+              title={t.label}
+              style={{
+                appearance: "none",
+                border: value === k ? "1.5px solid rgba(0,0,0,0.5)" : "0.5px solid rgba(0,0,0,0.15)",
+                borderRadius: 8,
+                height: 32,
+                padding: 2,
+                cursor: "pointer",
+                background: t.vars["--bg"],
+                position: "relative",
+                overflow: "hidden",
+              }}
+            >
+              <span style={{
+                position: "absolute", inset: "auto 4px 4px 4px", height: 14,
+                background: t.vars["--accent"], borderRadius: 4,
+              }} />
+              <span style={{
+                position: "absolute", left: 4, top: 4, width: 8, height: 8,
+                background: t.vars["--accent-2"], borderRadius: 999,
+              }} />
+            </button>
+          ))}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
