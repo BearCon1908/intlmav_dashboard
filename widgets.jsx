@@ -39,12 +39,15 @@ function useNow() {
 
 // ── Greeting ────────────────────────────────────────────────────
 
-function Greeting({ name, city, weather }) {
+function Greeting({ name, city, weather, commuteMin }) {
   const now = useNow();
   const hi = greet(now.getHours());
   const dateStr = now.toLocaleDateString(undefined, {
     weekday: "long", month: "long", day: "numeric"
   });
+  const cond = weather?.cond || "lovely";
+  const temp = weather?.temp ?? "—";
+  const feels = weather?.feels ?? "—";
 
   return (
     <section className="cell feature span-greeting greeting" data-screen-label="Greeting">
@@ -54,11 +57,11 @@ function Greeting({ name, city, weather }) {
       </div>
       <h1>
         {hi}, <em>{name.split(" ")[0]}.</em><br/>
-        It's a {weather.cond.toLowerCase()} day in {city.split(",")[0]}.
+        It's a {String(cond).toLowerCase()} day in {city.split(",")[0]}.
       </h1>
       <div className="meta">
-        <span><b>{weather.temp}°F</b> &nbsp;feels like {weather.feels}°</span>
-        <span><b>3</b> events · <b>5</b> tasks · <b>49 min</b> commute</span>
+        <span><b>{temp}°F</b> &nbsp;feels like {feels}°</span>
+        <span><b>3</b> events · <b>5</b> tasks · <b>{commuteMin ?? 49} min</b> commute</span>
         <span>Sunset <b>8:14 PM</b></span>
       </div>
     </section>
@@ -117,29 +120,40 @@ function ordinal(n) {
 
 // ── Weather ─────────────────────────────────────────────────────
 
-const HOURLY = [
-  { h: "1p", t: 71, p: 0.6 },
-  { h: "2p", t: 73, p: 0.7 },
-  { h: "3p", t: 74, p: 0.78 },
-  { h: "4p", t: 73, p: 0.72 },
-  { h: "5p", t: 70, p: 0.6 },
-  { h: "6p", t: 67, p: 0.5 },
-];
+// Fallback shown before the first /api/weather response lands (or if it errors).
+const WEATHER_FALLBACK = {
+  current: { temp: 74, feels: 76, cond: "Partly sunny", high: 78, low: 61, wind: "9 mph S", uv: 6 },
+  hourly: [
+    { h: "1p", t: 71, p: 0.6 }, { h: "2p", t: 73, p: 0.7 }, { h: "3p", t: 74, p: 0.78 },
+    { h: "4p", t: 73, p: 0.72 }, { h: "5p", t: 70, p: 0.6 }, { h: "6p", t: 67, p: 0.5 },
+  ],
+  daily: [
+    { day: "Mon", cond: "☀", hi: 81, lo: 63 },
+    { day: "Tue", cond: "⛅", hi: 76, lo: 59 },
+    { day: "Wed", cond: "⛈", hi: 68, lo: 54 },
+  ],
+  aqi: { value: 42, tag: "Good" },
+  pollen: { value: 7.4, max: 12, label: "High", type: "grass", tag: "warn" },
+};
 
-function Weather({ data }) {
+function Weather({ data, updatedAt, live }) {
+  const w = data || WEATHER_FALLBACK;
+  const cur = w.current;
+  const aqiTag = w.aqi ? (w.aqi.tag === "Good" || w.aqi.tag === "Moderate" ? "good" : "warn") : null;
+
   return (
     <section className="cell span-weather weather" data-screen-label="Weather">
       <div className="cell-label">
         <span>Omaha · 68104</span>
-        <span>Updated 2m ago</span>
+        <span>{live ? `Updated ${updatedAt}` : "Sample data"}</span>
       </div>
       <div>
-        <div className="cond">{data.cond}.</div>
-        <div className="temp">{data.temp}<sup>°F</sup></div>
+        <div className="cond">{cur.cond}.</div>
+        <div className="temp">{cur.temp}<sup>°F</sup></div>
       </div>
       <div className="hours">
-        {HOURLY.map((h) => (
-          <div className="hour" key={h.h}>
+        {w.hourly.map((h, i) => (
+          <div className="hour" key={`${h.h}-${i}`}>
             <b>{h.t}°</b>
             <div className="bar" style={{ height: 6 + h.p * 28 + "px" }} />
             <span>{h.h}</span>
@@ -147,45 +161,43 @@ function Weather({ data }) {
         ))}
       </div>
       <div className="row">
-        <span>H <b>{data.high}°</b> · L <b>{data.low}°</b></span>
-        <span>Wind <b>{data.wind}</b></span>
-        <span>UV <b>{data.uv}</b></span>
+        <span>H <b>{cur.high}°</b> · L <b>{cur.low}°</b></span>
+        <span>Wind <b>{cur.wind}</b></span>
+        <span>UV <b>{cur.uv}</b></span>
       </div>
       <div className="env">
-        <div className="env-tile">
-          <span className="env-k">Air quality</span>
-          <span className="env-v">42<small>aqi</small></span>
-          <span className="env-tag good">Good</span>
-        </div>
-        <div className="env-tile">
-          <span className="env-k">Pollen</span>
-          <span className="env-v">7.4<small>/12</small></span>
-          <span className="env-tag warn">High · grass</span>
-        </div>
+        {w.aqi && (
+          <div className="env-tile">
+            <span className="env-k">Air quality</span>
+            <span className="env-v">{w.aqi.value}<small>aqi</small></span>
+            <span className={`env-tag ${aqiTag}`}>{w.aqi.tag}</span>
+          </div>
+        )}
+        {w.pollen && (
+          <div className="env-tile">
+            <span className="env-k">Pollen</span>
+            <span className="env-v">{w.pollen.value}<small>/{w.pollen.max}</small></span>
+            <span className={`env-tag ${w.pollen.tag}`}>
+              {w.pollen.label}{w.pollen.type ? ` · ${w.pollen.type}` : ""}
+            </span>
+          </div>
+        )}
       </div>
-      <div className="forecast">
-        <div className="forecast-k">Next 3 days</div>
-        <div className="forecast-row">
-          <div className="fc">
-            <span className="fc-day">Mon</span>
-            <span className="fc-cond">☀</span>
-            <span className="fc-hi">81°</span>
-            <span className="fc-lo">63°</span>
-          </div>
-          <div className="fc">
-            <span className="fc-day">Tue</span>
-            <span className="fc-cond">⛅</span>
-            <span className="fc-hi">76°</span>
-            <span className="fc-lo">59°</span>
-          </div>
-          <div className="fc">
-            <span className="fc-day">Wed</span>
-            <span className="fc-cond">⛈</span>
-            <span className="fc-hi">68°</span>
-            <span className="fc-lo">54°</span>
+      {w.daily?.length > 0 && (
+        <div className="forecast">
+          <div className="forecast-k">Next 3 days</div>
+          <div className="forecast-row">
+            {w.daily.map((d) => (
+              <div className="fc" key={d.day}>
+                <span className="fc-day">{d.day}</span>
+                <span className="fc-cond">{d.cond}</span>
+                <span className="fc-hi">{d.hi}°</span>
+                <span className="fc-lo">{d.lo}°</span>
+              </div>
+            ))}
           </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }
@@ -458,7 +470,14 @@ function Music() {
 
 // ── Commute ─────────────────────────────────────────────────────
 
-function Commute() {
+function Commute({ data, from, to }) {
+  const dur = data?.durationMin ?? 49;
+  const delta = data?.deltaMin ?? -4;
+  const sign = delta > 0 ? "+" : delta < 0 ? "−" : "";
+  const deltaText = delta === 0
+    ? <b>on time</b>
+    : <><b>{sign}{Math.abs(delta)} min</b> vs. typical</>;
+
   return (
     <section className="cell span-commute commute" data-screen-label="Commute">
       <div className="cell-label">
@@ -466,13 +485,13 @@ function Commute() {
         <span>I-80 W</span>
       </div>
       <div>
-        <div className="duration">49<span className="unit">min</span></div>
-        <div className="vs-typical"><b>−4 min</b> vs. typical</div>
+        <div className="duration">{dur}<span className="unit">min</span></div>
+        <div className="vs-typical">{deltaText}</div>
       </div>
       <div className="route">
-        <div className="stop"><span className="dot" /><span><b>1617 N 53rd St</b> · Omaha</span></div>
+        <div className="stop"><span className="dot" /><span><b>{from || "1617 N 53rd St"}</b> · Omaha</span></div>
         <div className="line" />
-        <div className="stop end"><span className="dot" /><span><b>1111 N 14th St</b> · Lincoln</span></div>
+        <div className="stop end"><span className="dot" /><span><b>{to || "1111 N 14th St"}</b> · Lincoln</span></div>
       </div>
     </section>
   );
@@ -515,7 +534,8 @@ const STORIES = [
   },
 ];
 
-function News() {
+function News({ stories }) {
+  const list = stories && stories.length ? stories : STORIES;
   return (
     <section className="cell span-news news" data-screen-label="News">
       <div className="cell-label">
@@ -524,7 +544,7 @@ function News() {
       </div>
       <h2>The <em>headlines</em></h2>
       <div className="news-grid">
-        {STORIES.map((s, i) => (
+        {list.map((s, i) => (
           <article key={i} className={`story${s.feature ? " feature" : ""}`}>
             <div className="src"><span>{s.src}</span><span>{s.time}</span></div>
             <div className="head">{s.head}</div>

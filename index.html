@@ -17,6 +17,7 @@
   <div id="root"></div>
 
   <script type="text/babel" src="tweaks-panel.jsx"></script>
+  <script type="text/babel" src="hooks.jsx"></script>
   <script type="text/babel" src="widgets.jsx"></script>
   <script type="text/babel">
     const { useState, useEffect } = React;
@@ -168,7 +169,11 @@
     const STATIC = {
       name: "Connor Willingham",
       city: "Omaha, NE",
-      weather: { temp: 74, feels: 76, cond: "Partly sunny", high: 78, low: 61, wind: "9 mph S", uv: "6" },
+      lat: 41.2925,
+      lon: -95.9914,
+      newsTopics: "Iraq,international students,education",
+      commuteFrom: "1617 N 53rd St, Omaha, NE",
+      commuteTo: "1111 N 14th St, Lincoln, NE",
     };
 
     function App() {
@@ -176,6 +181,10 @@
 
       useEffect(() => { applyTheme(t.theme); }, [t.theme]);
       useEffect(() => { applyFont(t.fontPair); }, [t.fontPair]);
+
+      const weather = useWeather(STATIC.lat, STATIC.lon);
+      const news = useNews(STATIC.newsTopics);
+      const commute = useCommute(STATIC.commuteFrom, STATIC.commuteTo);
 
       return (
         <>
@@ -189,14 +198,19 @@
             </header>
 
             <main className="bento">
-              <Greeting name={STATIC.name} city={STATIC.city} weather={STATIC.weather} />
+              <Greeting
+                name={STATIC.name}
+                city={STATIC.city}
+                weather={weather.data?.current}
+                commuteMin={commute.data?.durationMin}
+              />
               <Clock />
-              <Weather data={STATIC.weather} />
+              <Weather data={weather.data} live={!!weather.data} updatedAt="just now" />
               <Calendar />
               <Todo />
               <Music />
-              <Commute />
-              <News />
+              <Commute data={commute.data} from={STATIC.commuteFrom.split(",")[0]} to={STATIC.commuteTo.split(",")[0]} />
+              <News stories={news.data?.stories} />
             </main>
           </div>
 

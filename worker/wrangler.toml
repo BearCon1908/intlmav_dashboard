@@ -1,0 +1,7 @@
+name = "dashboard-proxy"
+main = "index.js"
+compatibility_date = "2025-01-01"
+
+# Set secrets out-of-band:
+#   wrangler secret put GOOGLE_API_KEY
+#   wrangler secret put NEWSAPI_KEY
